@@ -88,8 +88,12 @@ public partial class HudWindow : Window
         TagLineText.Text = Localization.TagLine;
         TitleText.Text = Localization.TitleMode;
 
-        Cursor = new Cursor(StandardCursorType.Hand);
-        PointerPressed += (_, _) => TogglePanel();
+        // 只有可见内容（胶囊 / 数字层 / 附加药丸）响应点击与手型光标，挂在内容根上而不是 Window：
+        // 透明的空白区不再冒泡到窗口，否则整块不可见区域都成了挡板（issue #11）。
+        // 注意不能挂在 Pill 上——数字态 NumHost 是 Pill 的兄弟节点且盖在它上面，
+        // 挂在 Pill 会让"点数字没反应"。
+        HudStack.Cursor = new Cursor(StandardCursorType.Hand);
+        HudStack.PointerPressed += (_, _) => TogglePanel();
 
         _fpsEnabled = Array.Exists(Environment.GetCommandLineArgs(), a => a == "--show-fps");
         if (_fpsEnabled)
@@ -172,12 +176,14 @@ public partial class HudWindow : Window
         ResetPanel();
         ApplyReadings(readings);
 
-        // 文案主题：充电 = 充电模式；电池 = 电池模式；省电 = 省电模式；台式机 = 功耗模式
+        // 文案主题：没有电池的设备（台式机 / 读不到电池）一律走功耗模式，
+        // 不能再因为 acOnline=false 就落到「电池模式」（issue #12）。
+        bool noBattery = readings.Count == 0 || readings[0].Snapshot is not { HasBattery: true };
         (TagLineText.Text, TitleText.Text) = mode switch
         {
-            HudPlayMode.Battery => (Localization.TagLineBattery, Localization.TitleBattery),
             HudPlayMode.PowerSaver => (Localization.TagLineSaver, Localization.TitleSaver),
-            _ when _isDesktop => (Localization.TagLinePowerDraw, Localization.TitlePowerDraw),
+            HudPlayMode.Battery when !noBattery => (Localization.TagLineBattery, Localization.TitleBattery),
+            _ when noBattery || _isDesktop => (Localization.TagLinePowerDraw, Localization.TitlePowerDraw),
             _ => (Localization.TagLine, Localization.TitleMode),
         };
 
@@ -718,6 +724,12 @@ public partial class HudWindow : Window
 
     // ---------------- 定位（多显示器 + 位置选择） ----------------
 
+    /// <summary>
+    /// 旧版窗口顶部留白（逻辑像素）。窗口不再靠布局边距留白，改由定位补偿，
+    /// 这样窗口矩形能紧贴胶囊、不多出抢鼠标的透明区，视觉位置仍与旧版一致。
+    /// </summary>
+    private const int HudTopInset = 35;
+
     private void PositionTopCenter()
     {
         var screen = ResolveScreen(_settings.MonitorIndex);
@@ -728,6 +740,7 @@ public partial class HudWindow : Window
         // screen.Scaling 来自显示器 DPI 枚举，比窗口的 RenderScaling 可靠（后者首帧前可能未更新）
         double scaling = screen.Scaling > 0 ? screen.Scaling : 1d;
         int pixelWidth = (int)Math.Round(Width * scaling);
+        int pixelTopInset = (int)Math.Round(HudTopInset * scaling);
 
         int x = _settings.HudPosition switch
         {
@@ -736,7 +749,7 @@ public partial class HudWindow : Window
             _ => area.X + (area.Width - pixelWidth) / 2, // TopCenter
         };
 
-        Position = new PixelPoint(x, area.Y + 4);
+        Position = new PixelPoint(x, area.Y + 4 + pixelTopInset);
     }
 
     /// <summary>

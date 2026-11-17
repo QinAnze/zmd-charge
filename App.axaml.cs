@@ -163,7 +163,9 @@ public partial class App : Application
             RemainingWh: 62.4, FullWh: 90.0,
             Percent: 69, AcOnline: false, Charging: false);
 
-        await _hud.ShowAndPlayAsync([SampleReading(sample)], acOnline: false, HudPlayMode.Battery);
+        // 强制台式机时传空快照，复现「无电池设备 + 电池模式」组合（issue #12）
+        await _hud.ShowAndPlayAsync(
+            [SampleReading(_isDesktop ? null : sample)], acOnline: false, HudPlayMode.Battery);
     }
 
     private async Task PreviewSimpleAsync()

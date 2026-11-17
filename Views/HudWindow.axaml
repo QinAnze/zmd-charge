@@ -2,9 +2,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="160"
+        mc:Ignorable="d" d:DesignWidth="448" d:DesignHeight="90"
         x:Class="EndfieldCharge.Views.HudWindow"
-        Width="1200" SizeToContent="Height"
+        Width="448" SizeToContent="Height"
         Title="EndfieldCharge"
 
         SystemDecorations="None"
@@ -30,12 +30,16 @@
        只有 CornerRadius 在全圆(30) ↔ 圆角矩形(12) 之间过渡。
        ScaleHost 收尾整体缩放。
        窗口高度自适应（SizeToContent）：主药丸 + 下方每个适配器一粒药丸。
-       上边距 35 + 主药丸区 90：保证单适配器时主药丸视觉位置与旧版固定 160 高窗口完全一致。 -->
-  <Grid x:Name="Root" Width="1200">
+
+       窗口尺寸必须紧贴可见内容，否则多出来的透明区域会变成一块看不见的挡板，
+       抢走底下窗口的鼠标（issue #11）：
+       · 宽度 = 560 × GlobalScale 0.8 = 448，与渲染后的胶囊等宽；
+       · 上下不再留 35 边距，胶囊位置改由 PositionTopCenter 补偿。 -->
+  <Grid x:Name="Root" Width="448">
     <StackPanel x:Name="HudStack"
                 Orientation="Vertical"
                 HorizontalAlignment="Center" VerticalAlignment="Top"
-                Margin="0,35,0,35">
+                Margin="0">
     <!-- 全局缩放 0.8：整个 HUD 缩小 20% -->
     <Grid x:Name="GlobalScale"
           HorizontalAlignment="Center"
